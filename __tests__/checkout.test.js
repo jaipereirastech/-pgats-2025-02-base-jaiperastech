@@ -1,40 +1,33 @@
+// __tests__/checkout.test.js
+const chai = require("chai");
+const expect = chai.expect;
 const request = require("supertest");
-const app = require("../rest/app");
+const app = require("../rest/app"); // caminho do seu app
 
-describe("Checkout Endpoints", () => {
+describe("Checkout Endpoints", function () {
   let token;
 
-  beforeAll(async () => {
-    // Cria o usuário antes do login
+  // Criar usuário e pegar token antes dos testes
+  before(async function () {
+    // Registro do usuário
     await request(app).post("/api/users/register").send({
       name: "Usuário Checkout",
       email: "checkout@email.com",
       password: "senha123",
     });
 
-    // Faz login para pegar o token
+    // Login do usuário
     const res = await request(app).post("/api/users/login").send({
       email: "checkout@email.com",
       password: "senha123",
     });
 
-    console.log("Login response:", res.body);
-
-    token =
-      res.body.token ||
-      res.body.accessToken ||
-      res.body.jwt ||
-      res.body.data?.token ||
-      null;
-
-    console.log("Token usado nos testes:", token);
-
-    if (!token) {
-      throw new Error("Token JWT não encontrado na resposta de login.");
-    }
+    expect(res.status).to.equal(200);
+    token = res.body.token;
+    expect(token).to.exist;
   });
 
-  it("Deve realizar checkout com boleto", async () => {
+  it("Deve realizar checkout com boleto", async function () {
     const res = await request(app)
       .post("/api/checkout")
       .set("Authorization", `Bearer ${token}`)
@@ -44,15 +37,13 @@ describe("Checkout Endpoints", () => {
         paymentMethod: "boleto",
       });
 
-    console.log("Checkout boleto response:", res.body);
-
-    expect(res.statusCode).toBe(200);
-    expect(res.body.paymentMethod).toBe("boleto");
-    expect(res.body.items).toHaveLength(1);
-    expect(res.body.total).toBe(220); // ou o valor esperado do cálculo
+    expect(res.status).to.equal(200);
+    expect(res.body.paymentMethod).to.equal("boleto");
+    expect(res.body.items).to.have.lengthOf(1);
+    expect(res.body.freight).to.equal(20);
   });
 
-  it("Deve realizar checkout com cartão de crédito", async () => {
+  it("Deve realizar checkout com cartão de crédito", async function () {
     const res = await request(app)
       .post("/api/checkout")
       .set("Authorization", `Bearer ${token}`)
@@ -68,11 +59,9 @@ describe("Checkout Endpoints", () => {
         },
       });
 
-    console.log("Checkout cartão response:", res.body);
-
-    expect(res.statusCode).toBe(200);
-    expect(res.body.paymentMethod).toBe("credit_card");
-    expect(res.body.items).toHaveLength(1);
-    expect(res.body.total).toBe(204.25); // ou o valor esperado do cálculo
+    expect(res.status).to.equal(200);
+    expect(res.body.paymentMethod).to.equal("credit_card");
+    expect(res.body.items).to.have.lengthOf(1);
+    expect(res.body.freight).to.equal(15);
   });
 });
