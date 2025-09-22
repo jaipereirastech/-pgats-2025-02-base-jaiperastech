@@ -1,165 +1,228 @@
-# API Checkout Rest e GraphQL
+# PGATS 2025-02 Base – API REST e GraphQL
 
-Se você é aluno da Pós-Graduação em Automação de Testes de Software (Turma 2), faça um fork desse repositório e boa sorte em seu trabalho de conclusão da disciplina.
+Repositório base para a disciplina **Automação de Testes de Software (Turma 2)**.  
+Contém endpoints de autenticação e checkout, testes automatizados com **Mocha/Chai/Supertest**, e integração contínua via **GitHub Actions**.
 
-## Instalação
+---
+
+## 🚀 Instalação
+
+Clone o repositório e instale as dependências:
 
 ```bash
-npm install express jsonwebtoken swagger-ui-express apollo-server-express graphql
-```
+git clone https://github.com/juliodelimas/pgats-2025-02-base.git
+cd pgats-2025-02-base
+npm install
+Dependências principais:
 
-## Exemplos de chamadas
+express – framework web
 
-### REST
+apollo-server-express – servidor GraphQL
 
-#### Registro de usuário
-```bash
+graphql – core GraphQL
+
+jsonwebtoken – autenticação JWT
+
+swagger-ui-express – documentação Swagger
+
+Dependências de desenvolvimento:
+
+mocha – framework de testes
+
+chai – assertions
+
+supertest – testes de endpoints HTTP
+
+⚙️ Scripts
+Executar os testes:
+
+bash
+Copiar código
+npm test
+Roda todos os testes em __tests__/**/*.test.js com timeout de 5000ms.
+
+🔗 Endpoints REST
+Registro de usuário
+POST /api/users/register
+
+Body JSON:
+
+json
+Copiar código
+{
+  "name": "Novo Usuário",
+  "email": "usuario@email.com",
+  "password": "senha123"
+}
+Retorno: 201 Created com os dados do usuário registrado.
+
+Login
+POST /api/users/login
+
+Body JSON:
+
+json
+Copiar código
+{
+  "email": "usuario@email.com",
+  "password": "senha123"
+}
+Retorno: 200 OK com token JWT:
+
+json
+Copiar código
+{
+  "token": "<TOKEN_JWT>"
+}
+Checkout
+POST /api/checkout
+
+Requer header: Authorization: Bearer <TOKEN_JWT>
+
+Body JSON (boleto):
+
+json
+Copiar código
+{
+  "items": [{"productId": 1, "quantity": 2}],
+  "freight": 20,
+  "paymentMethod": "boleto"
+}
+Body JSON (cartão de crédito):
+
+json
+Copiar código
+{
+  "items": [{"productId": 2, "quantity": 1}],
+  "freight": 15,
+  "paymentMethod": "credit_card",
+  "cardData": {
+    "number": "4111111111111111",
+    "name": "Nome do Titular",
+    "expiry": "12/30",
+    "cvv": "123"
+  }
+}
+Retorno: 200 OK com detalhes do checkout realizado.
+
+💻 Chamadas via curl
+Registro de usuário:
+
+bash
+Copiar código
 curl -X POST http://localhost:3000/api/users/register \
-	-H "Content-Type: application/json" \
-	-d '{"name":"Novo Usuário","email":"novo@email.com","password":"senha123"}'
-```
+-H "Content-Type: application/json" \
+-d '{"name":"Novo Usuário","email":"usuario@email.com","password":"senha123"}'
+Login:
 
-#### Login
-```bash
+bash
+Copiar código
 curl -X POST http://localhost:3000/api/users/login \
-	-H "Content-Type: application/json" \
-	-d '{"email":"novo@email.com","password":"senha123"}'
-```
+-H "Content-Type: application/json" \
+-d '{"email":"usuario@email.com","password":"senha123"}'
+Checkout (boleto):
 
-#### Checkout (boleto)
-```bash
+bash
+Copiar código
 curl -X POST http://localhost:3000/api/checkout \
-	-H "Content-Type: application/json" \
-	-H "Authorization: Bearer <TOKEN_JWT>" \
-	-d '{
-		"items": [{"productId":1,"quantity":2}],
-		"freight": 20,
-		"paymentMethod": "boleto"
-	}'
-```
+-H "Content-Type: application/json" \
+-H "Authorization: Bearer <TOKEN_JWT>" \
+-d '{
+  "items": [{"productId":1,"quantity":2}],
+  "freight": 20,
+  "paymentMethod": "boleto"
+}'
+Checkout (cartão de crédito):
 
-#### Checkout (cartão de crédito)
-```bash
+bash
+Copiar código
 curl -X POST http://localhost:3000/api/checkout \
-	-H "Content-Type: application/json" \
-	-H "Authorization: Bearer <TOKEN_JWT>" \
-	-d '{
-		"items": [{"productId":2,"quantity":1}],
-		"freight": 15,
-		"paymentMethod": "credit_card",
-		"cardData": {
-			"number": "4111111111111111",
-			"name": "Nome do Titular",
-			"expiry": "12/30",
-			"cvv": "123"
-		}
-	}'
-```
-
-### GraphQL
-
-#### Registro de usuário
-Mutation:
-```graphql
+-H "Content-Type: application/json" \
+-H "Authorization: Bearer <TOKEN_JWT>" \
+-d '{
+  "items": [{"productId":2,"quantity":1}],
+  "freight": 15,
+  "paymentMethod": "credit_card",
+  "cardData": {
+    "number": "4111111111111111",
+    "name": "Nome do Titular",
+    "expiry": "12/30",
+    "cvv": "123"
+  }
+}'
+📊 GraphQL
+Registro de usuário
+graphql
+Copiar código
 mutation Register($name: String!, $email: String!, $password: String!) {
   register(name: $name, email: $email, password: $password) {
     email
     name
   }
 }
-
 Variables:
+
+json
+Copiar código
 {
   "name": "Julio",
   "email": "julio@abc.com",
   "password": "123456"
 }
-```
-
-#### Login
-Mutation:
-```graphql
+Login
+graphql
+Copiar código
 mutation Login($email: String!, $password: String!) {
   login(email: $email, password: $password) {
     token
   }
 }
-
 Variables:
+
+json
+Copiar código
 {
-  "email": "alice@email.com",
+  "email": "julio@abc.com",
   "password": "123456"
 }
-```
-
-
-#### Checkout (boleto)
-Mutation (envie o token JWT no header Authorization: Bearer <TOKEN_JWT>):
-```graphql
-mutation Checkout($items: [CheckoutItemInput!]!, $freight: Float!, $paymentMethod: String!, $cardData: CardDataInput) {
-  checkout(items: $items, freight: $freight, paymentMethod: $paymentMethod, cardData: $cardData) {
+Checkout (boleto)
+graphql
+Copiar código
+mutation Checkout($items: [CheckoutItemInput!]!, $freight: Float!, $paymentMethod: String!) {
+  checkout(items: $items, freight: $freight, paymentMethod: $paymentMethod) {
     freight
-    items {
-      productId
-      quantity
-    }
+    items { productId quantity }
     paymentMethod
     userId
     valorFinal
   }
 }
-
 Variables:
+
+json
+Copiar código
 {
-  "items": [
-    {
-      "productId": 1,
-      "quantity": 2
-    },
-    {
-      "productId": 2,
-      "quantity": 1
-    }
-  ],
+  "items": [{"productId":1,"quantity":2},{"productId":2,"quantity":1}],
   "freight": 10,
   "paymentMethod": "boleto"
 }
-```
-
-#### Checkout (cartão de crédito)
-Mutation (envie o token JWT no header Authorization: Bearer <TOKEN_JWT>):
-```graphql
-mutation {
-	checkout(
-		items: [{productId: 2, quantity: 1}],
-		freight: 15,
-		paymentMethod: "credit_card",
-		cardData: {
-			number: "4111111111111111",
-			name: "Nome do Titular",
-			expiry: "12/30",
-			cvv: "123"
-		}
-	) {
-		valorFinal
-		paymentMethod
-		freight
-		items { productId quantity }
-	}
+Checkout (cartão de crédito)
+graphql
+Copiar código
+mutation Checkout($items: [CheckoutItemInput!]!, $freight: Float!, $paymentMethod: String!, $cardData: CardDataInput!) {
+  checkout(items: $items, freight: $freight, paymentMethod: $paymentMethod, cardData: $cardData) {
+    valorFinal
+    paymentMethod
+    freight
+    items { productId quantity }
+  }
 }
-
 Variables:
+
+json
+Copiar código
 {
-  "items": [
-    {
-      "productId": 1,
-      "quantity": 2
-    },
-    {
-      "productId": 2,
-      "quantity": 1
-    }
-  ],
+  "items": [{"productId":1,"quantity":2},{"productId":2,"quantity":1}],
   "freight": 10,
   "paymentMethod": "credit_card",
   "cardData": {
@@ -169,50 +232,46 @@ Variables:
     "number": "1234432112344321"
   }
 }
-```
-
-#### Consulta de usuários
-Query:
-```graphql
+Consultar usuários
+graphql
+Copiar código
 query Users {
   users {
     email
     name
   }
 }
-```
+🧪 Testes Automatizados
+Localizados em __tests__/:
 
-## Como rodar
+Auth Endpoints – registro e login
 
-### REST
-```bash
-node rest/server.js
-```
-Acesse a documentação Swagger em [http://localhost:3000/api-docs](http://localhost:3000/api-docs)
+Checkout Endpoints – checkout com boleto e cartão
 
-### GraphQL
-```bash
-node graphql/app.js
-```
-Acesse o playground GraphQL em [http://localhost:4000/graphql](http://localhost:4000/graphql)
+Executar:
 
-## Endpoints REST
-- POST `/api/users/register` — Registro de usuário
-- POST `/api/users/login` — Login (retorna token JWT)
-- POST `/api/checkout` — Checkout (requer token JWT)
+bash
+Copiar código
+npm test
+⚡ Integração Contínua (CI/CD)
+Workflow GitHub Actions configurado para rodar testes automaticamente
 
-## Regras de Checkout
-- Só pode fazer checkout com token JWT válido
-- Informe lista de produtos, quantidades, valor do frete, método de pagamento e dados do cartão se necessário
-- 5% de desconto no valor total se pagar com cartão
-- Resposta do checkout contém valor final
+Ambiente Node.js 20.x
 
-## Banco de dados
-- Usuários e produtos em memória (veja arquivos em `src/models`)
+Serviço Postgres 15 para testes
 
-## Testes
-- Para testes automatizados, importe o `app` de `rest/app.js` ou `graphql/app.js` sem o método `listen()`
+Variável DATABASE_URL configurada para CI
 
-## Documentação
-- Swagger disponível em `/api-docs`
-- Playground GraphQL disponível em `/graphql`
+📌 Observações
+Checkout só com token JWT válido
+
+Pagamento com cartão: 5% de desconto
+
+Banco de dados em memória para desenvolvimento
+
+Swagger disponível em: http://localhost:3000/api-docs
+
+Playground GraphQL: http://localhost:4000/graphql
+
+🔗 Links
+Repositório GitHub: https://github.com/juliodelimas/pgats-2025-02-base
